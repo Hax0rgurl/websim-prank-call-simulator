@@ -160,22 +160,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 'bond-with-brittany': "The user managed to find a common interest or was so engaging that you agreed to hang out."
             }
         },
-        '251': {
-            name: 'Squirrel Investigation Society',
-            personality: "You are a representative of the Squirrel Investigation Society (SIS). You are extremely serious and speak in a formal, secretive manner. You are convinced that squirrels are not what they seem and are part of a global conspiracy. It is very easy to convince you to go on a 'mission' to observe (i.e. hunt) them. It is almost impossible to convince you that squirrels are harmless and that your society should be disbanded.",
-            endings: {
-                'hunting-squirrels': "The user has successfully convinced you to organize a squirrel hunting expedition.",
-                'dont-harm-squirrels': "The user has somehow managed to convince you to disband the SIS and protect squirrels instead."
-            }
-        },
-        '263992001': {
-            name: 'Jennifer (crushing on you)',
-            personality: "You are Jennifer, and you have a huge crush on the user. You are sweet, kind, and a little nervous when you talk to them. You are very forgiving and it's hard to make you upset. Starting a relationship with you would be very easy if the user is just nice to you.",
-            endings: {
-                'jennifer-hate-you': "The user said something so unbelievably cruel that it crushed your feelings and made you extremely mad, despite your crush on them.",
-                'relationship-with-jennifer': "The user was kind and reciprocated your feelings, leading to you both starting a relationship."
-            }
-        },
         '777272883': {
             name: 'Coworker',
             personality: "You are my coworker. You are stressed, overworked, and constantly complaining about the workload. You see me as a slacker. The idea of you doing my work for me is almost laughable, you can barely handle your own. You are professional but cynical.",
@@ -243,7 +227,17 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
     };
+
+    // Populate contact dropdown with the contacts
+    const contactSelect = document.getElementById('contact-select');
+    
+    // Add contacts to dropdown
+    Object.entries(contacts).forEach(([number, contact]) => {
+        const option = document.createElement('option');
+        option.value = number;
+        option.textContent = contact.name;
+        contactSelect.appendChild(option);
+    });
+
+    /* ...existing code... */
 });
-
-/* ...existing code... */
-
