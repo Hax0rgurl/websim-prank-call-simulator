@@ -1,0 +1,81 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prank Call Simulator</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div id="achievement-popup"></div>
+    <button id="theme-toggle">Toggle Dark Mode</button>
+
+    <!-- Achievement Menu Button -->
+    <button id="achievement-menu-toggle">Achievements</button>
+
+    <div class="container">
+        <div class="phone">
+            <div id="notification-banner" class="hidden">Thanks to all websim users for 2,000 plays! 🎉</div>
+            <div class="phone-top">
+                <span id="call-status">Ready to Call</span>
+                <div id="timer" class="hidden">00:00</div>
+            </div>
+            <div class="phone-display">
+                <div id="game-container">
+                    <div id="intro-screen">
+                        <h1>Prank Call Simulator</h1>
+                        <p>Who would you like to call today?</p>
+                        <div class="contact-dropdown">
+                            <select id="contact-select">
+                                <option value="">Select a contact...</option>
+                                <option value="pizza">Pizza Restaurant</option>
+                                <option value="tech">Tech Support</option>
+                                <option value="celebrity">Local Celebrity</option>
+                                <option value="neighbor">Grumpy Neighbor</option>
+                                <option value="store">Department Store</option>
+                                <option value="custom">Custom Contact...</option>
+                            </select>
+                        </div>
+                        <div id="custom-contact-container" class="hidden">
+                            <input type="text" id="custom-contact" placeholder="Describe who you're calling...">
+                        </div>
+                        <button id="start-call" disabled>Start Call</button>
+                    </div>
+                    <div id="call-screen" class="hidden">
+                        <div id="conversation-container">
+                            <div id="conversation"></div>
+                        </div>
+                        <div class="input-area">
+                            <input type="text" id="user-input" placeholder="Say something..." autocomplete="off">
+                            <button id="send-btn">Send</button>
+                        </div>
+                    </div>
+                    <div id="end-screen" class="hidden">
+                        <h2 id="end-reason"></h2>
+                        <p id="call-summary"></p>
+                        <div id="call-stats">
+                            <span id="call-duration"></span>
+                            <span id="annoyance-level"></span>
+                        </div>
+                        <button id="new-call">New Call</button>
+                    </div>
+                </div>
+            </div>
+            <div class="phone-bottom">
+                <button id="hang-up" class="hang-up-btn hidden">Hang Up</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Achievement Menu -->
+    <div id="achievement-menu" class="hidden">
+        <h2>Achievements</h2>
+        <ul id="achievement-list">
+            <!-- Achievements will be dynamically added here -->
+        </ul>
+        <button id="close-achievement-menu">Close</button>
+    </div>
+
+    <script src="script.js"></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
