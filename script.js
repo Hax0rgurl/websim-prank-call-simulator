@@ -72,9 +72,31 @@ document.addEventListener('DOMContentLoaded', () => {
         recognition.onerror = (event) => {
             console.warn("Speech recognition error:", event.error);
             isListening = false;
-            document.getElementById('mic-btn').classList.remove('listening');
-            document.getElementById('user-input').classList.remove('listening');
+            const micBtn = document.getElementById('mic-btn');
+            if(micBtn) micBtn.classList.remove('listening');
+            
+            const input = document.getElementById('user-input');
+            if(input) {
+                input.classList.remove('listening');
+                // Give feedback to user
+                if (event.error === 'not-allowed') {
+                    input.placeholder = "Mic Access Denied";
+                    alert("Microphone access was denied. Check your browser permissions.");
+                } else if (event.error === 'no-speech') {
+                    input.placeholder = "No speech detected...";
+                } else {
+                    input.placeholder = "Mic Error: " + event.error;
+                }
+            }
         };
+    } else {
+        console.log("Speech Recognition not supported");
+        const micBtn = document.getElementById('mic-btn');
+        if(micBtn) {
+            micBtn.style.opacity = '0.5';
+            micBtn.title = "Microphone not supported in this browser";
+            micBtn.onclick = () => alert("Voice input is not supported in this browser. Please type your message.");
+        }
     }
     
     function playTone(freq, duration, type = 'sine', volume = 0.1) {
@@ -205,10 +227,11 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('conversation').innerHTML = '';
         document.getElementById('call-status-text').innerText = 'Ringing...';
 
-        // Disable input while ringing to prevent context loss
+        // Keep input enabled so user can type immediately
         const input = document.getElementById('user-input');
-        input.disabled = true;
-        input.placeholder = "Connecting...";
+        input.disabled = false;
+        input.placeholder = "Say something...";
+        input.focus();
 
         if (number === '111111111') document.body.classList.add('glitch-active');
         
