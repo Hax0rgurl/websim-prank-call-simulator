@@ -52,27 +52,12 @@
                             </div>
 
                             <div id="custom-contact-modal" class="modal hidden">
-                                <div class="modal-content" style="text-align: center;">
-                                    <input type="text" id="custom-contact-input" placeholder="Enter number..." readonly style="text-align: center; font-size: 24px; border: none; background: transparent;">
-                                    
-                                    <div class="keypad-grid">
-                                        <button class="key-btn" onclick="dialKey('1')">1</button>
-                                        <button class="key-btn" onclick="dialKey('2')">2</button>
-                                        <button class="key-btn" onclick="dialKey('3')">3</button>
-                                        <button class="key-btn" onclick="dialKey('4')">4</button>
-                                        <button class="key-btn" onclick="dialKey('5')">5</button>
-                                        <button class="key-btn" onclick="dialKey('6')">6</button>
-                                        <button class="key-btn" onclick="dialKey('7')">7</button>
-                                        <button class="key-btn" onclick="dialKey('8')">8</button>
-                                        <button class="key-btn" onclick="dialKey('9')">9</button>
-                                        <button class="key-btn" onclick="dialKey('*')">*</button>
-                                        <button class="key-btn" onclick="dialKey('0')">0</button>
-                                        <button class="key-btn" onclick="dialKey('#')">#</button>
-                                    </div>
-
+                                <div class="modal-content">
+                                    <h3>Dial Manual Number</h3>
+                                    <input type="text" id="custom-contact-input" placeholder="Who are you calling? (e.g. Alien, Ghost, CEO)">
                                     <div class="modal-actions">
-                                        <button id="confirm-custom" class="primary-btn" style="background: var(--ios-green); margin-bottom: 10px;">Call</button>
                                         <button id="cancel-custom" class="secondary-btn">Cancel</button>
+                                        <button id="confirm-custom" class="primary-btn">Dial</button>
                                     </div>
                                 </div>
                             </div>
