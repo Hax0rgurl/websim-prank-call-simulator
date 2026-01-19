@@ -533,15 +533,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const completion = await websim.chat.completions.create({
                 messages: [
-                    { role: "system", content: systemPrompt }
+                    { role: "system", content: systemPrompt },
+                    { role: "user", content: "(The phone rings...)" }
                 ],
             });
 
-            handleAIResponse(completion.content);
+            if (!completion || !completion.content) {
+                throw new Error("Invalid response from AI service");
+            }
+
+            await handleAIResponse(completion.content);
         } catch (error) {
             removeTypingIndicator();
-            console.error(error);
-            addMessage('system', 'Error: Connection lost.');
+            console.error("Greeting Error:", error);
+            addMessage('system', 'Error: ' + (error.message || 'Connection lost.'));
         }
     }
 
@@ -601,16 +606,22 @@ document.addEventListener('DOMContentLoaded', () => {
                 ],
             });
 
-            handleAIResponse(completion.content);
+            if (!completion || !completion.content) {
+                throw new Error("Invalid response from AI service");
+            }
+
+            await handleAIResponse(completion.content);
         } catch (error) {
             removeTypingIndicator();
-            console.error(error);
-            addMessage('system', 'Error: Connection lost.');
+            console.error("Chat Error:", error);
+            addMessage('system', 'Error: ' + (error.message || 'Connection lost.'));
         }
     }
 
     async function handleAIResponse(responseText) {
         removeTypingIndicator();
+        
+        if (!responseText) return; // Ignore empty responses
 
         // Extract JSON
         let cleanResponse = responseText;
@@ -623,34 +634,40 @@ document.addEventListener('DOMContentLoaded', () => {
                 cleanResponse = responseText.replace(jsonMatch[0], '').trim();
             }
         } catch (e) {
-            console.error("Failed to parse AI metadata", e);
+            console.warn("Failed to parse AI metadata, proceeding with raw text", e);
+            // If parsing failed, treat the whole thing as response to be safe
+            cleanResponse = responseText;
         }
 
-        addMessage('ai', cleanResponse);
-        currentCall.history.push({ role: 'assistant', content: cleanResponse });
+        if (cleanResponse) {
+            addMessage('ai', cleanResponse);
+            currentCall.history.push({ role: 'assistant', content: cleanResponse });
 
-        // TTS Integration
-        if (cleanResponse && currentCall.isActive) {
-            try {
-                const voice = currentCall.contactData.voice || 'en-male';
-                const ttsResult = await websim.textToSpeech({
-                    text: cleanResponse,
-                    voice: voice
-                });
-                const audio = new Audio(ttsResult.url);
-                audio.play();
-            } catch (ttsError) {
-                console.error("TTS failed:", ttsError);
+            // TTS Integration
+            if (currentCall.isActive) {
+                try {
+                    const voice = currentCall.contactData.voice || 'en-male';
+                    const ttsResult = await websim.textToSpeech({
+                        text: cleanResponse,
+                        voice: voice
+                    });
+                    const audio = new Audio(ttsResult.url);
+                    audio.play().catch(e => console.log("Audio autoplay blocked", e));
+                } catch (ttsError) {
+                    console.error("TTS failed:", ttsError);
+                }
             }
         }
         
-        currentCall.annoyance = Math.min(100, Math.max(0, currentCall.annoyance + (metadata.annoyanceIncrement || 0)));
+        if (metadata) {
+            currentCall.annoyance = Math.min(100, Math.max(0, currentCall.annoyance + (metadata.annoyanceIncrement || 0)));
 
-        if (metadata.triggeredEnding) {
-            saveAchievement(metadata.triggeredEnding);
-            setTimeout(() => endCall(metadata.triggeredEnding), 1500);
-        } else if (currentCall.annoyance >= 100) {
-            endCall('They got too annoyed and hung up on you.');
+            if (metadata.triggeredEnding) {
+                saveAchievement(metadata.triggeredEnding);
+                setTimeout(() => endCall(metadata.triggeredEnding), 2500);
+            } else if (currentCall.annoyance >= 100) {
+                setTimeout(() => endCall('They got too annoyed and hung up on you.'), 1500);
+            }
         }
     }
 
