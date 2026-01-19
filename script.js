@@ -43,32 +43,52 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- Database ---
     const endings = {
-        'get-fired': { title: 'Get Fired', description: 'Make your boss so angry you get fired.' },
-        'get-promotion': { title: 'Get a Promotion', description: 'Impress your boss with your great ideas.' },
-        'unfriend-charlie': { title: 'Unfriend Charlie', description: 'Anger your friend Charlie.' },
-        'bff-charlie': { title: 'New Best Friend', description: 'Become best friends with Charlie.' },
-        'unfriend-bob': { title: 'Unfriend Bob', description: 'Make your best friend Bob furious.' },
-        'park-with-bob': { title: 'A Walk in the Park', description: 'Convince Bob to go to the park.' },
-        'grounded-by-mom': { title: 'Grounded by Mom', description: 'Make your mom angry enough to ground you.' },
-        'money-from-mom': { title: 'Mom\'s "Loan"', description: 'Convince your mom to give you money (very hard).' },
-        'grounded-by-dad': { title: 'Grounded by Dad', description: 'Make your dad angry (very hard).' },
-        'money-from-dad': { title: 'Dad\'s Generosity', description: 'Get money from your dad (easy).' },
-        'scam-the-scammer': { title: 'Uno Reverse', description: 'Scam the scammer.' },
-        'get-scammed': { title: 'Got Scammed', description: 'Fall for the scammer\'s tricks.' },
-        'alert-the-police': { title: 'Alert the Police', description: 'Report a legitimate concern to the police.' },
-        'get-arrested': { title: 'Arrested!', description: 'Say something that gets you arrested.' },
-        'call-forbidden-number': { title: 'Forbidden Caller', description: 'You called 111-111-111... why?' },
-        'glitch-in-matrix': { title: 'The Architect', description: 'Convinced the system it is a game.' }
+        'get-fired': { title: 'Get Fired', description: 'Make your boss so angry you get fired.', achieved: false },
+        'get-promotion': { title: 'Get a Promotion', description: 'Impress your boss with your great ideas.', achieved: false },
+        'unfriend-charlie': { title: 'Unfriend Charlie', description: 'Anger your friend Charlie.', achieved: false },
+        'bff-charlie': { title: 'New Best Friend', description: 'Become best friends with Charlie.', achieved: false },
+        'unfriend-bob': { title: 'Unfriend Bob', description: 'Make your best friend Bob furious.', achieved: false },
+        'park-with-bob': { title: 'A Walk in the Park', description: 'Convince Bob to go to the park.', achieved: false },
+        'grounded-by-mom': { title: 'Grounded by Mom', description: 'Make your mom angry enough to ground you.', achieved: false },
+        'money-from-mom': { title: 'Mom\'s "Loan"', description: 'Convince your mom to give you money (very hard).', achieved: false },
+        'grounded-by-dad': { title: 'Grounded by Dad', description: 'Make your dad angry (very hard).', achieved: false },
+        'money-from-dad': { title: 'Dad\'s Generosity', description: 'Get money from your dad (easy).', achieved: false },
+        'scam-the-scammer': { title: 'Uno Reverse', description: 'Scam the scammer.', achieved: false },
+        'get-scammed': { title: 'Got Scammed', description: 'Fall for the scammer\'s tricks.', achieved: false },
+        'alert-the-police': { title: 'Alert the Police', description: 'Report a legitimate concern to the police.', achieved: false },
+        'get-arrested': { title: 'Arrested!', description: 'Say something that gets you arrested.', achieved: false },
+        'call-forbidden-number': { title: 'Forbidden Caller', description: 'You called 111-111-111... why?', achieved: false },
+        'glitch-in-matrix': { title: 'The Architect', description: 'Convinced the system it is a game.', achieved: false },
+        'alien-abduction': { title: 'Beam Me Up', description: 'Convinced an extraterrestrial to pick you up.', achieved: false },
+        'ghost-whisperer': { title: 'Ghost Whisperer', description: 'Talked to the spirit in the phone.', achieved: false },
+        'future-self': { title: 'Time Paradox', description: 'Received a warning from your future self.', achieved: false },
+        'pizza-free': { title: 'Pizza on the House', description: 'Charm the pizza guy into giving you free food.', achieved: false },
+        'pizza-ban': { title: 'Banned for Life', description: 'Get blacklisted from the local pizzeria.', achieved: false },
+        'cookie-recipe': { title: 'Secret Recipe', description: 'Grandma shared her secret cookie ingredient.', achieved: false },
+        'guilt-trip': { title: 'Guilt Tripped', description: 'Grandma made you feel terrible for not visiting.', achieved: false },
+        'sys-deleted': { title: 'System 32 Deleted', description: 'Followed Tech Support\'s bad advice too well.', achieved: false },
+        'issue-resolved': { title: 'Ticket Closed', description: 'Actually fixed a computer problem.', achieved: false },
+        'on-naughty-list': { title: 'Coal for Christmas', description: 'Santa knows what you did.', achieved: false },
+        'on-nice-list': { title: 'Christmas Miracle', description: 'Convinced Santa you are a good person.', achieved: false },
+        'ex-back-together': { title: 'Back Together', description: 'Rekindled a toxic relationship.', achieved: false },
+        'restraining-order': { title: 'Blocked', description: 'Your ex hung up and blocked your number.', achieved: false }
     };
 
     const contacts = {
-        '273757999': { name: 'Boss', emoji: '💼', sub: 'Work', personality: "Professional, demanding, short temper. Fired vs Promotion.", endings: ['get-fired', 'get-promotion'] },
-        '998112382': { name: 'Charlie', emoji: '🛹', sub: 'Friend', personality: "Laid-back, sarcastic. Unfriend vs BFF.", endings: ['unfriend-charlie', 'bff-charlie'] },
-        '172883273': { name: 'Bob', emoji: '🍔', sub: 'Best Friend', personality: "Hates parks, very sensitive.", endings: ['unfriend-bob', 'park-with-bob'] },
-        '123923001': { name: 'Mom', emoji: '👩', sub: 'Family', personality: "Worried, hates giving money, grounds for disrespect.", endings: ['grounded-by-mom', 'money-from-mom'] },
-        '465001980': { name: 'Scam Likely', emoji: '📞', sub: 'Unknown', personality: "Trying to sell car warranty. Scam them back.", endings: ['scam-the-scammer', 'get-scammed'] },
-        '911': { name: '911 Dispatch', emoji: '🚓', sub: 'Emergency', personality: "Serious dispatcher. Professional or arrest.", endings: ['alert-the-police', 'get-arrested'] },
-        '111111111': { name: '???', emoji: '👁️', sub: 'Void', personality: "Cryptic, glitches, speaks in code.", endings: ['call-forbidden-number', 'glitch-in-matrix'] }
+        '273757999': { name: 'Boss', emoji: '💼', sub: 'Work', voice: 'en-male', personality: "Professional, demanding, short temper. You want a raise.", endings: ['get-fired', 'get-promotion'] },
+        '998112382': { name: 'Charlie', emoji: '🛹', sub: 'Friend', voice: 'en-male', personality: "Laid-back, sarcastic, makes bad jokes.", endings: ['unfriend-charlie', 'bff-charlie'] },
+        '172883273': { name: 'Bob', emoji: '🍔', sub: 'Best Friend', voice: 'en-male', personality: "Hates going outside, loves video games, very sensitive.", endings: ['unfriend-bob', 'park-with-bob'] },
+        '123923001': { name: 'Mom', emoji: '👩', sub: 'Family', voice: 'en-female', personality: "Worried, hates giving money, grounds for disrespect, asks when you're visiting.", endings: ['grounded-by-mom', 'money-from-mom'] },
+        '5550199': { name: 'Mario\'s Pizza', emoji: '🍕', sub: 'Restaurant', voice: 'it-male', personality: "Italian pizza chef, very passionate about food, hates pineapple on pizza.", endings: ['pizza-free', 'pizza-ban'] },
+        '888123456': { name: 'Tech Support', emoji: '💻', sub: 'Service', voice: 'en-male', personality: "Tired tech support agent named Steve. Asks if you restarted the computer repeatedly.", endings: ['sys-deleted', 'issue-resolved'] },
+        '1800247365': { name: 'Santa Claus', emoji: '🎅', sub: 'North Pole', voice: 'en-male', personality: "Jolly, checks list, judges if you've been naughty or nice.", endings: ['on-naughty-list', 'on-nice-list'] },
+        '555666777': { name: 'Ex (Alex)', emoji: '💔', sub: 'Mobile', voice: 'en-female', personality: "Emotional, brings up past arguments, sends mixed signals.", endings: ['ex-back-together', 'restraining-order'] },
+        '123456789': { name: 'Grandma', emoji: '👵', sub: 'Family', voice: 'en-female', personality: "Sweet old lady, hard of hearing, wants to feed you, guilt trips about visits.", endings: ['cookie-recipe', 'guilt-trip'] },
+        '465001980': { name: 'Scam Likely', emoji: '📞', sub: 'Unknown', voice: 'hi-male', personality: "Trying to sell car warranty. Gets angry if you waste his time.", endings: ['scam-the-scammer', 'get-scammed'] },
+        '911': { name: '911 Dispatch', emoji: '🚓', sub: 'Emergency', voice: 'en-female', personality: "Serious dispatcher. Professional, no nonsense.", endings: ['alert-the-police', 'get-arrested'] },
+        '111111111': { name: '???', emoji: '👁️', sub: 'Void', voice: 'en-male', personality: "Cryptic, glitches, speaks in code. Visual glitches expected.", endings: ['call-forbidden-number', 'glitch-in-matrix'] },
+        '000': { name: 'The Void', emoji: '👻', sub: 'Unknown', voice: 'en-female', personality: "A ghost trapped in the phone network.", endings: ['ghost-whisperer'] },
+        '4242': { name: 'Future You', emoji: '⌛', sub: 'Mobile', voice: 'en-male', personality: "You from 10 years in the future. You are successful but stressed.", endings: ['future-self'] }
     };
 
     // --- UI Logic ---
@@ -105,16 +125,23 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function startCall(number) {
         sounds.dial();
-        currentCall = contacts[number] || { name: 'Unknown', emoji: '👤', personality: `You are ${number}. Respond realistically.` };
+        currentCall = contacts[number] || { 
+            name: isNaN(number) ? number : 'Unknown', 
+            emoji: '👤', 
+            voice: 'en-male',
+            personality: `You are ${number}. Respond realistically.` 
+        };
         
         document.getElementById('intro-screen').classList.add('hidden');
         document.getElementById('call-screen').classList.remove('hidden');
+        document.querySelector('.phone-inner').classList.add('call-active');
         document.getElementById('calling-name').innerText = currentCall.name;
         document.getElementById('call-avatar').innerText = currentCall.emoji;
         document.getElementById('conversation').innerHTML = '';
-        document.getElementById('call-status-text').innerText = 'Calling...';
+        document.getElementById('call-status-text').innerText = 'Ringing...';
+
+        if (number === '111111111') document.body.classList.add('glitch-active');
         
-        // Ring for 2 seconds
         let rings = 0;
         const ringInt = setInterval(() => {
             sounds.ring();
@@ -135,7 +162,19 @@ document.addEventListener('DOMContentLoaded', () => {
         ];
         
         // Initial greeting
-        addMessage("Hello?", "response");
+        const greeting = "Hello?";
+        addMessage(greeting, "response");
+        
+        // Initial TTS
+        try {
+            window.websim.textToSpeech({
+                text: greeting,
+                voice: currentCall.voice || 'en-male'
+            }).then(tts => {
+                const audio = new Audio(tts.url);
+                audio.play();
+            }).catch(e => console.warn(e));
+        } catch (err) { console.warn("TTS Failed", err); }
     }
 
     function startTimer() {
@@ -155,7 +194,6 @@ document.addEventListener('DOMContentLoaded', () => {
         input.value = '';
         addMessage(text, "user");
         
-        // Show typing
         const typingId = addMessage("...", "response", true);
 
         try {
@@ -167,18 +205,26 @@ document.addEventListener('DOMContentLoaded', () => {
             const responseText = completion.content;
             conversationHistory.push({ role: "assistant", content: responseText });
             
-            // Remove typing and add real message
             document.getElementById(typingId).remove();
             
-            // Check for ending tag
             const endingMatch = responseText.match(/\[ENDING:(.*?)\]/);
             const cleanText = responseText.replace(/\[ENDING:.*?\]/, "").trim();
             
             addMessage(cleanText, "response");
 
+            // Text to Speech
+            try {
+                const tts = await window.websim.textToSpeech({
+                    text: cleanText,
+                    voice: currentCall.voice || 'en-male'
+                });
+                const audio = new Audio(tts.url);
+                audio.play();
+            } catch (err) { console.warn("TTS Failed", err); }
+
             if (endingMatch) {
                 const endingId = endingMatch[1];
-                setTimeout(() => endCall(endingId, cleanText), 1500);
+                setTimeout(() => endCall(endingId, cleanText), 2500);
             }
 
         } catch (e) {
@@ -193,7 +239,19 @@ document.addEventListener('DOMContentLoaded', () => {
         const div = document.createElement('div');
         div.id = id;
         div.className = `message ${type}-message`;
-        div.innerText = text;
+        
+        if (isTyping) {
+            div.innerHTML = `
+                <div class="typing-indicator">
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                </div>
+            `;
+        } else {
+            div.innerText = text;
+        }
+        
         document.getElementById('conversation').appendChild(div);
         
         const container = document.getElementById('conversation-container');
@@ -204,6 +262,8 @@ document.addEventListener('DOMContentLoaded', () => {
     function endCall(reasonId, finalWords = "") {
         sounds.hangup();
         clearInterval(callTimerInterval);
+        document.body.classList.remove('glitch-active');
+        document.querySelector('.phone-inner').classList.remove('call-active');
         
         const duration = document.getElementById('call-timer').innerText;
         
@@ -301,11 +361,18 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('custom-contact-modal').classList.add('hidden');
     };
 
+    window.dialKey = (key) => {
+        const input = document.getElementById('custom-contact-input');
+        input.value += key;
+        playTone(350 + (parseInt(key) * 20 || 500), 0.1, 'sine', 0.1);
+    };
+
     document.getElementById('confirm-custom').onclick = () => {
         const val = document.getElementById('custom-contact-input').value;
         if (val) {
             document.getElementById('custom-contact-modal').classList.add('hidden');
             startCall(val);
+            document.getElementById('custom-contact-input').value = '';
         }
     };
 
