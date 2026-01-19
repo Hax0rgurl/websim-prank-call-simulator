@@ -490,18 +490,59 @@ document.addEventListener('DOMContentLoaded', () => {
         elements.callScreen.classList.remove('hidden');
         elements.hangUpBtn.classList.remove('hidden');
         elements.timer.classList.remove('hidden');
-        elements.callStatus.textContent = `Calling ${contactData.name}...`;
+        elements.callStatus.textContent = `Ringing...`;
         elements.conversation.innerHTML = '';
         
-        startTimer();
+        // Play Ringing Sound
+        const ringAudio = new Audio('ring.mp3');
+        ringAudio.loop = true;
+        ringAudio.play().catch(e => console.log("Audio play blocked", e));
 
-        addMessage('system', 'Connecting...');
-        setTimeout(() => {
+        setTimeout(async () => {
             if (currentCall.isActive) {
+                ringAudio.pause();
+                const pickupAudio = new Audio('pickup.mp3');
+                pickupAudio.play().catch(e => console.log("Audio play blocked", e));
+                
                 elements.callStatus.textContent = 'In Call';
                 addMessage('system', 'Connected');
+                startTimer();
+                await generateInitialGreeting();
             }
-        }, 1000);
+        }, 3000);
+    }
+
+    async function generateInitialGreeting() {
+        if (!currentCall.isActive) return;
+        
+        showTypingIndicator();
+        
+        try {
+            const systemPrompt = `
+                ${currentCall.contactData.personality}
+                
+                The phone just rang and you have just picked it up. 
+                Provide a very brief, one-sentence greeting appropriate for your character to start the conversation.
+                
+                Respond in character. Then, include a JSON block at the end of your response with the following schema:
+                {
+                  "annoyanceIncrement": 0,
+                  "triggeredEnding": null
+                }
+            `;
+
+            const completion = await websim.chat.completions.create({
+                messages: [
+                    { role: "system", content: systemPrompt }
+                ],
+            });
+
+            handleAIResponse(completion.content);
+        } catch (error) {
+            removeTypingIndicator();
+            console.error(error);
+            addMessage('system', 'Error: Connection lost.');
+        }
     }
 
     function startTimer() {
@@ -560,55 +601,56 @@ document.addEventListener('DOMContentLoaded', () => {
                 ],
             });
 
-            removeTypingIndicator();
-
-            const responseText = completion.content;
-            
-            // Extract JSON
-            let cleanResponse = responseText;
-            let metadata = { annoyanceIncrement: 0, triggeredEnding: null };
-            
-            try {
-                const jsonMatch = responseText.match(/\{[\s\S]*\}/);
-                if (jsonMatch) {
-                    metadata = JSON.parse(jsonMatch[0]);
-                    cleanResponse = responseText.replace(jsonMatch[0], '').trim();
-                }
-            } catch (e) {
-                console.error("Failed to parse AI metadata", e);
-            }
-
-            addMessage('ai', cleanResponse);
-            currentCall.history.push({ role: 'assistant', content: cleanResponse });
-
-            // TTS Integration
-            if (cleanResponse && currentCall.isActive) {
-                try {
-                    const voice = currentCall.contactData.voice || 'en-male';
-                    const ttsResult = await websim.textToSpeech({
-                        text: cleanResponse,
-                        voice: voice
-                    });
-                    const audio = new Audio(ttsResult.url);
-                    audio.play();
-                } catch (ttsError) {
-                    console.error("TTS failed:", ttsError);
-                }
-            }
-            
-            currentCall.annoyance = Math.min(100, Math.max(0, currentCall.annoyance + (metadata.annoyanceIncrement || 0)));
-
-            if (metadata.triggeredEnding) {
-                saveAchievement(metadata.triggeredEnding);
-                setTimeout(() => endCall(metadata.triggeredEnding), 1500);
-            } else if (currentCall.annoyance >= 100) {
-                endCall('They got too annoyed and hung up on you.');
-            }
-
+            handleAIResponse(completion.content);
         } catch (error) {
             removeTypingIndicator();
             console.error(error);
             addMessage('system', 'Error: Connection lost.');
+        }
+    }
+
+    async function handleAIResponse(responseText) {
+        removeTypingIndicator();
+
+        // Extract JSON
+        let cleanResponse = responseText;
+        let metadata = { annoyanceIncrement: 0, triggeredEnding: null };
+        
+        try {
+            const jsonMatch = responseText.match(/\{[\s\S]*\}/);
+            if (jsonMatch) {
+                metadata = JSON.parse(jsonMatch[0]);
+                cleanResponse = responseText.replace(jsonMatch[0], '').trim();
+            }
+        } catch (e) {
+            console.error("Failed to parse AI metadata", e);
+        }
+
+        addMessage('ai', cleanResponse);
+        currentCall.history.push({ role: 'assistant', content: cleanResponse });
+
+        // TTS Integration
+        if (cleanResponse && currentCall.isActive) {
+            try {
+                const voice = currentCall.contactData.voice || 'en-male';
+                const ttsResult = await websim.textToSpeech({
+                    text: cleanResponse,
+                    voice: voice
+                });
+                const audio = new Audio(ttsResult.url);
+                audio.play();
+            } catch (ttsError) {
+                console.error("TTS failed:", ttsError);
+            }
+        }
+        
+        currentCall.annoyance = Math.min(100, Math.max(0, currentCall.annoyance + (metadata.annoyanceIncrement || 0)));
+
+        if (metadata.triggeredEnding) {
+            saveAchievement(metadata.triggeredEnding);
+            setTimeout(() => endCall(metadata.triggeredEnding), 1500);
+        } else if (currentCall.annoyance >= 100) {
+            endCall('They got too annoyed and hung up on you.');
         }
     }
 
