@@ -1,6 +1,15 @@
-/* ...existing code... */
-
 document.addEventListener('DOMContentLoaded', () => {
+    // --- State Management ---
+    let currentCall = {
+        contactId: null,
+        contactData: null,
+        history: [],
+        startTime: null,
+        timerInterval: null,
+        isActive: false,
+        annoyance: 0
+    };
+
     const endings = {
         'get-fired': { title: 'Get Fired', description: 'Make your boss so angry you get fired.', achieved: false },
         'get-promotion': { title: 'Get a Promotion', description: 'Impress your boss with your great ideas.', achieved: false },
@@ -226,41 +235,333 @@ document.addEventListener('DOMContentLoaded', () => {
                 'smarter-than-ned': "The user demonstrated such superior intellect that you have no choice but to acknowledge them as the new nerd."
             }
         },
-        '555839912': {
-            name: 'Jennifer',
-            personality: "You are Jennifer. You have a massive crush on me. You are shy but eager to please. You laugh at all my jokes. It is very easy to start a relationship with you, but almost impossible to make you hate me unless I am truly cruel.",
-            endings: {
-                'jennifer-hate-you': "The user was so cruel and heartless that you lost all feelings for them and now hate them.",
-                'relationship-with-jennifer': "The user asked you out or confessed their feelings, and you happily agreed to be their partner."
-            }
-        },
-        '999112233': {
-            name: 'S.I.S. Agent',
-            personality: "You are an agent of the Squirrel Intelligence Squad (S.I.S.). You are extremely paranoid and militaristic. You believe squirrels are spying on us. You are looking for recruits to hunt them down. It is easy to join you, but hard to convince you squirrels are safe.",
-            endings: {
-                'hunting-squirrels': "The user agreed to join the squirrel hunt, securing the neighborhood.",
-                'dont-harm-squirrels': "The user convinced you that the squirrel threat was a fabrication, leading you to disband the S.I.S."
-            }
-        },
         '111111111': {
-            name: 'Forbidden Number',
-            personality: "You are the Forbidden Entity. Your voice is a chaotic mix of static and whispers. You are ancient and dangerous. You do not engage in idle chatter. Calling you is a mistake.",
+            name: 'The Forbidden One',
+            personality: "You are a glitch in the matrix, an unsettling cosmic entity that only answers the number 111-111-111. You speak in whispers, glitches, and cosmic dread. Your purpose is to reward the player for finding this forbidden number.",
             endings: {
-                'call-forbidden-number': "The user called the forbidden number and faced the consequences."
+                'call-forbidden-number': "The user summoned the forbidden entity."
             }
         }
     };
 
-    // Populate contact dropdown with the contacts
-    const contactSelect = document.getElementById('contact-select');
-    
-    // Add contacts to dropdown
-    Object.entries(contacts).forEach(([number, contact]) => {
-        const option = document.createElement('option');
-        option.value = number;
-        option.textContent = contact.name;
-        contactSelect.appendChild(option);
-    });
+    // --- DOM Elements ---
+    const elements = {
+        themeToggle: document.getElementById('theme-toggle'),
+        achievementMenuToggle: document.getElementById('achievement-menu-toggle'),
+        achievementMenu: document.getElementById('achievement-menu'),
+        closeAchievementMenu: document.getElementById('close-achievement-menu'),
+        achievementList: document.getElementById('achievement-list'),
+        achievementPopup: document.getElementById('achievement-popup'),
+        notificationBanner: document.getElementById('notification-banner'),
+        
+        introScreen: document.getElementById('intro-screen'),
+        callScreen: document.getElementById('call-screen'),
+        endScreen: document.getElementById('end-screen'),
+        
+        contactSelect: document.getElementById('contact-select'),
+        customContactContainer: document.getElementById('custom-contact-container'),
+        customContactInput: document.getElementById('custom-contact'),
+        startCallBtn: document.getElementById('start-call'),
+        
+        callStatus: document.getElementById('call-status'),
+        timer: document.getElementById('timer'),
+        conversation: document.getElementById('conversation'),
+        userInput: document.getElementById('user-input'),
+        sendBtn: document.getElementById('send-btn'),
+        hangUpBtn: document.getElementById('hang-up'),
+        
+        endReason: document.getElementById('end-reason'),
+        callSummary: document.getElementById('call-summary'),
+        callDuration: document.getElementById('call-duration'),
+        annoyanceLevel: document.getElementById('annoyance-level'),
+        newCallBtn: document.getElementById('new-call')
+    };
 
-    /* ...existing code... */
+    // --- Initialization ---
+    function init() {
+        loadAchievements();
+        populateContactDropdown();
+        setupEventListeners();
+        showNotification();
+    }
+
+    function populateContactDropdown() {
+        Object.entries(contacts).forEach(([number, contact]) => {
+            const option = document.createElement('option');
+            option.value = number;
+            option.textContent = contact.name;
+            elements.contactSelect.appendChild(option);
+        });
+    }
+
+    function setupEventListeners() {
+        elements.themeToggle.addEventListener('click', toggleTheme);
+        elements.achievementMenuToggle.addEventListener('click', toggleAchievementMenu);
+        elements.closeAchievementMenu.addEventListener('click', toggleAchievementMenu);
+        
+        elements.contactSelect.addEventListener('change', (e) => {
+            const val = e.target.value;
+            elements.customContactContainer.classList.toggle('hidden', val !== 'custom');
+            elements.startCallBtn.disabled = !val;
+        });
+
+        elements.startCallBtn.addEventListener('click', startCall);
+        elements.sendBtn.addEventListener('click', handleSendMessage);
+        elements.userInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') handleSendMessage();
+        });
+        elements.hangUpBtn.addEventListener('click', () => endCall('You hung up.'));
+        elements.newCallBtn.addEventListener('click', resetToHome);
+    }
+
+    // --- Theme Logic ---
+    function toggleTheme() {
+        document.body.classList.toggle('dark-mode');
+        localStorage.setItem('theme', document.body.classList.contains('dark-mode') ? 'dark' : 'light');
+    }
+
+    if (localStorage.getItem('theme') === 'dark') {
+        document.body.classList.add('dark-mode');
+    }
+
+    // --- Achievement Logic ---
+    function loadAchievements() {
+        const saved = JSON.parse(localStorage.getItem('achievements') || '{}');
+        Object.keys(endings).forEach(key => {
+            if (saved[key]) endings[key].achieved = true;
+        });
+        updateAchievementList();
+    }
+
+    function saveAchievement(id) {
+        if (endings[id] && !endings[id].achieved) {
+            endings[id].achieved = true;
+            const saved = JSON.parse(localStorage.getItem('achievements') || '{}');
+            saved[id] = true;
+            localStorage.setItem('achievements', JSON.stringify(saved));
+            showAchievementPopup(endings[id]);
+            updateAchievementList();
+        }
+    }
+
+    function updateAchievementList() {
+        elements.achievementList.innerHTML = '';
+        Object.entries(endings).forEach(([id, data]) => {
+            const li = document.createElement('li');
+            li.className = data.achieved ? 'unlocked' : 'locked';
+            li.innerHTML = `
+                <span class="achievement-icon">${data.achieved ? '🏆' : '🔒'}</span>
+                <strong>${data.title}</strong><br>
+                <small>${data.description}</small>
+            `;
+            elements.achievementList.appendChild(li);
+        });
+    }
+
+    function showAchievementPopup(data) {
+        elements.achievementPopup.innerHTML = `🏆 Unlocked: <strong>${data.title}</strong>`;
+        elements.achievementPopup.style.display = 'block';
+        setTimeout(() => {
+            elements.achievementPopup.style.display = 'none';
+        }, 3000);
+    }
+
+    function toggleAchievementMenu() {
+        elements.achievementMenu.classList.toggle('hidden');
+    }
+
+    // --- Game Logic ---
+    async function startCall() {
+        const contactId = elements.contactSelect.value;
+        let contactData = contacts[contactId];
+
+        if (contactId === 'custom') {
+            const customDesc = elements.customContactInput.value || 'Anonymous';
+            contactData = {
+                name: customDesc,
+                personality: `You are ${customDesc}. Be consistent with this role.`,
+                endings: {}
+            };
+        } else if (contactId === '111-111-111' || contactId === '111111111') {
+            contactData = contacts['111111111'];
+            saveAchievement('call-forbidden-number');
+        }
+
+        currentCall = {
+            contactId,
+            contactData,
+            history: [],
+            startTime: Date.now(),
+            isActive: true,
+            annoyance: 0
+        };
+
+        // UI Transitions
+        elements.introScreen.classList.add('hidden');
+        elements.callScreen.classList.remove('hidden');
+        elements.hangUpBtn.classList.remove('hidden');
+        elements.timer.classList.remove('hidden');
+        elements.callStatus.textContent = `Calling ${contactData.name}...`;
+        elements.conversation.innerHTML = '';
+        
+        startTimer();
+
+        // Initial response (optional, or just wait for user)
+        addMessage('system', 'Connected...');
+        setTimeout(() => {
+            elements.callStatus.textContent = 'In Call';
+        }, 1000);
+    }
+
+    function startTimer() {
+        let seconds = 0;
+        elements.timer.textContent = '00:00';
+        currentCall.timerInterval = setInterval(() => {
+            seconds++;
+            const mins = Math.floor(seconds / 60).toString().padStart(2, '0');
+            const secs = (seconds % 60).toString().padStart(2, '0');
+            elements.timer.textContent = `${mins}:${secs}`;
+        }, 1000);
+    }
+
+    function stopTimer() {
+        clearInterval(currentCall.timerInterval);
+    }
+
+    function addMessage(sender, text) {
+        const msgDiv = document.createElement('div');
+        msgDiv.className = `message ${sender === 'user' ? 'user-message' : sender === 'ai' ? 'response-message' : 'system-message'}`;
+        msgDiv.textContent = text;
+        elements.conversation.appendChild(msgDiv);
+        elements.conversation.parentElement.scrollTop = elements.conversation.parentElement.scrollHeight;
+    }
+
+    async function handleSendMessage() {
+        const text = elements.userInput.value.trim();
+        if (!text || !currentCall.isActive) return;
+
+        elements.userInput.value = '';
+        addMessage('user', text);
+        currentCall.history.push({ role: 'user', content: text });
+
+        showTypingIndicator();
+
+        try {
+            const systemPrompt = `
+                ${currentCall.contactData.personality}
+                
+                Current Annoyance Level: ${currentCall.annoyance}/100.
+                
+                Analyze the conversation for these specific outcomes:
+                ${Object.entries(currentCall.contactData.endings || {}).map(([id, desc]) => `- ${id}: ${desc}`).join('\n')}
+                
+                Respond in character. Then, include a JSON block at the end of your response with the following schema:
+                {
+                  "annoyanceIncrement": number (how much the user annoyed you with this message),
+                  "triggeredEnding": string | null (id of the ending if achieved, else null)
+                }
+            `;
+
+            const completion = await websim.chat.completions.create({
+                messages: [
+                    { role: "system", content: systemPrompt },
+                    ...currentCall.history.slice(-10)
+                ],
+            });
+
+            removeTypingIndicator();
+
+            const responseText = completion.content;
+            
+            // Extract JSON
+            let cleanResponse = responseText;
+            let metadata = { annoyanceIncrement: 0, triggeredEnding: null };
+            
+            try {
+                const jsonMatch = responseText.match(/\{[\s\S]*\}/);
+                if (jsonMatch) {
+                    metadata = JSON.parse(jsonMatch[0]);
+                    cleanResponse = responseText.replace(jsonMatch[0], '').trim();
+                }
+            } catch (e) {
+                console.error("Failed to parse AI metadata", e);
+            }
+
+            addMessage('ai', cleanResponse);
+            currentCall.history.push({ role: 'assistant', content: cleanResponse });
+            
+            currentCall.annoyance = Math.min(100, Math.max(0, currentCall.annoyance + (metadata.annoyanceIncrement || 0)));
+
+            if (metadata.triggeredEnding) {
+                saveAchievement(metadata.triggeredEnding);
+                setTimeout(() => endCall(metadata.triggeredEnding), 1500);
+            } else if (currentCall.annoyance >= 100) {
+                endCall('They got too annoyed and hung up on you.');
+            }
+
+        } catch (error) {
+            removeTypingIndicator();
+            console.error(error);
+            addMessage('system', 'Error: Connection lost.');
+        }
+    }
+
+    function showTypingIndicator() {
+        const indicator = document.createElement('div');
+        indicator.id = 'typing-indicator';
+        indicator.className = 'typing-indicator';
+        indicator.innerHTML = '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>';
+        elements.conversation.appendChild(indicator);
+        elements.conversation.parentElement.scrollTop = elements.conversation.parentElement.scrollHeight;
+    }
+
+    function removeTypingIndicator() {
+        const indicator = document.getElementById('typing-indicator');
+        if (indicator) indicator.remove();
+    }
+
+    function endCall(reasonIdOrText) {
+        if (!currentCall.isActive) return;
+        currentCall.isActive = false;
+        stopTimer();
+
+        let title = "Call Ended";
+        let summary = reasonIdOrText;
+
+        if (endings[reasonIdOrText]) {
+            title = endings[reasonIdOrText].title;
+            summary = endings[reasonIdOrText].description;
+        }
+
+        elements.endReason.textContent = title;
+        elements.callSummary.textContent = summary;
+        elements.callDuration.textContent = `Duration: ${elements.timer.textContent}`;
+        elements.annoyanceLevel.textContent = `Final Annoyance: ${currentCall.annoyance}%`;
+
+        elements.callScreen.classList.add('hidden');
+        elements.hangUpBtn.classList.add('hidden');
+        elements.timer.classList.add('hidden');
+        elements.endScreen.classList.remove('hidden');
+        elements.callStatus.textContent = 'Disconnected';
+    }
+
+    function resetToHome() {
+        elements.endScreen.classList.add('hidden');
+        elements.introScreen.classList.remove('hidden');
+        elements.callStatus.textContent = 'Ready to Call';
+        elements.contactSelect.value = '';
+        elements.startCallBtn.disabled = true;
+        elements.customContactContainer.classList.add('hidden');
+        elements.customContactInput.value = '';
+    }
+
+    function showNotification() {
+        elements.notificationBanner.classList.remove('hidden');
+        setTimeout(() => {
+            elements.notificationBanner.classList.add('slide-up');
+            setTimeout(() => elements.notificationBanner.classList.add('hidden'), 500);
+        }, 5000);
+    }
+
+    init();
 });
