@@ -10,6 +10,11 @@ document.addEventListener('DOMContentLoaded', () => {
     let callTimerInterval = null;
     let conversationHistory = [];
     let achievements = JSON.parse(localStorage.getItem('prank_achievements') || '{}');
+    
+    // Silence Detection
+    let silenceTimer = null;
+    let silenceCount = 0;
+    const MAX_SILENCE_RETRIES = 2;
 
     // --- Audio System ---
     const AudioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -71,7 +76,8 @@ document.addEventListener('DOMContentLoaded', () => {
         'on-naughty-list': { title: 'Coal for Christmas', description: 'Santa knows what you did.', achieved: false },
         'on-nice-list': { title: 'Christmas Miracle', description: 'Convinced Santa you are a good person.', achieved: false },
         'ex-back-together': { title: 'Back Together', description: 'Rekindled a toxic relationship.', achieved: false },
-        'restraining-order': { title: 'Blocked', description: 'Your ex hung up and blocked your number.', achieved: false }
+        'restraining-order': { title: 'Blocked', description: 'Your ex hung up and blocked your number.', achieved: false },
+        'ignored-caller': { title: 'Ghosted', description: 'You stayed silent until they hung up.', achieved: false }
     };
 
     const contacts = {
@@ -124,6 +130,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function startCall(number) {
+        clearTimeout(silenceTimer); // Ensure no previous timers
         sounds.dial();
         currentCall = contacts[number] || { 
             name: isNaN(number) ? number : 'Unknown', 
@@ -140,6 +147,11 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('conversation').innerHTML = '';
         document.getElementById('call-status-text').innerText = 'Ringing...';
 
+        // Disable input while ringing to prevent context loss
+        const input = document.getElementById('user-input');
+        input.disabled = true;
+        input.placeholder = "Connecting...";
+
         if (number === '111111111') document.body.classList.add('glitch-active');
         
         let rings = 0;
@@ -155,10 +167,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function beginConversation() {
         document.getElementById('call-status-text').innerText = 'Connected';
+        
+        // Enable and focus input
+        const input = document.getElementById('user-input');
+        input.disabled = false;
+        input.placeholder = "Say something...";
+        setTimeout(() => input.focus(), 50); // Small delay to ensure render
+
         callStartTime = Date.now();
         startTimer();
+        
+        // Reset silence tracking
+        silenceCount = 0;
+        
         conversationHistory = [
-            { role: "system", content: `You are ${currentCall.name}. ${currentCall.personality} Keep responses short (1-2 sentences). If the user achieves one of these conditions: ${JSON.stringify(currentCall.endings)}, append [ENDING:id] to your response.` }
+            { role: "system", content: `You are ${currentCall.name}. ${currentCall.personality} Keep responses short (1-2 sentences). If the user is silent, ask if they are there or get annoyed. If the user achieves one of these conditions: ${JSON.stringify(currentCall.endings)}, append [ENDING:id] to your response.` }
         ];
         
         // Initial greeting
@@ -175,6 +198,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 audio.play();
             }).catch(e => console.warn(e));
         } catch (err) { console.warn("TTS Failed", err); }
+
+        resetSilenceTimer();
     }
 
     function startTimer() {
@@ -187,11 +212,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function sendMessage() {
+        clearTimeout(silenceTimer); // Stop silence timer while processing
+
         const input = document.getElementById('user-input');
         const text = input.value.trim();
         if (!text) return;
 
         input.value = '';
+        input.focus(); // Keep focus
         addMessage(text, "user");
         
         const typingId = addMessage("...", "response", true);
@@ -225,12 +253,73 @@ document.addEventListener('DOMContentLoaded', () => {
             if (endingMatch) {
                 const endingId = endingMatch[1];
                 setTimeout(() => endCall(endingId, cleanText), 2500);
+            } else {
+                // Restart silence timer after successful response
+                resetSilenceTimer();
             }
 
         } catch (e) {
             console.error(e);
-            document.getElementById(typingId).innerText = "Call dropped...";
+            if(document.getElementById(typingId)) document.getElementById(typingId).innerText = "Call dropped...";
             setTimeout(() => endCall('dropped'), 1000);
+        }
+    }
+
+    function resetSilenceTimer() {
+        clearTimeout(silenceTimer);
+        // Random wait between 6 and 10 seconds
+        const delay = 6000 + Math.random() * 4000;
+        silenceTimer = setTimeout(handleSilence, delay);
+    }
+
+    async function handleSilence() {
+        if (document.getElementById('call-screen').classList.contains('hidden')) return;
+
+        silenceCount++;
+        const isFinal = silenceCount > MAX_SILENCE_RETRIES;
+        
+        const typingId = addMessage("...", "response", true);
+        
+        try {
+            let systemPrompt = isFinal 
+                ? "The user has been silent for too long. Express annoyance or resignation, say goodbye, and hang up. You MUST append [ENDING:ignored-caller] to the end of your response."
+                : "The user is silent. Say something to check if they are there (e.g. 'Hello?', 'Are you there?'). Stay in character.";
+
+            conversationHistory.push({ role: "system", content: systemPrompt });
+
+            const completion = await window.websim.chat.completions.create({
+                messages: conversationHistory.slice(-10),
+            });
+
+            const responseText = completion.content;
+            conversationHistory.push({ role: "assistant", content: responseText });
+            
+            if(document.getElementById(typingId)) document.getElementById(typingId).remove();
+            
+            const endingMatch = responseText.match(/\[ENDING:(.*?)\]/);
+            const cleanText = responseText.replace(/\[ENDING:.*?\]/, "").trim();
+            
+            addMessage(cleanText, "response");
+            
+            // TTS
+            try {
+                const tts = await window.websim.textToSpeech({
+                    text: cleanText,
+                    voice: currentCall.voice || 'en-male'
+                });
+                const audio = new Audio(tts.url);
+                audio.play();
+            } catch (err) { console.warn("TTS Failed", err); }
+
+            if (endingMatch) {
+                const endingId = endingMatch[1];
+                setTimeout(() => endCall(endingId, cleanText), 3000);
+            } else {
+                // If we didn't hang up, start timer again
+                resetSilenceTimer();
+            }
+        } catch(e) {
+            console.warn("Silence handler error:", e);
         }
     }
 
@@ -260,6 +349,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function endCall(reasonId, finalWords = "") {
+        clearTimeout(silenceTimer); // Stop silence checks
         sounds.hangup();
         clearInterval(callTimerInterval);
         document.body.classList.remove('glitch-active');

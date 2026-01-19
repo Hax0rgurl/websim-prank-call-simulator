@@ -68,7 +68,7 @@ body.dark-mode {
     padding: 12px;
     position: relative;
     box-shadow: 0 50px 100px rgba(0,0,0,0.5), inset 0 0 2px 2px rgba(255,255,255,0.1);
-    transform: rotateX(2deg);
+    transform: rotateX(0deg); /* Flattened to ensure input works reliably */
     transition: transform 0.3s ease;
 }
 
@@ -299,21 +299,38 @@ h1 {
     border-bottom-left-radius: 4px;
 }
 
+.call-controls-overlay {
+    z-index: 20;
+    position: relative;
+    flex-shrink: 0;
+}
+
 .input-area {
     padding: 15px;
     background: rgba(0,0,0,0.5);
     display: flex;
     gap: 10px;
     backdrop-filter: blur(10px);
+    position: relative;
+    z-index: 20;
 }
 
 #user-input {
     flex: 1;
-    background: rgba(255,255,255,0.1);
-    border: none;
+    background: rgba(255,255,255,0.2);
+    border: 1px solid rgba(255,255,255,0.3);
     border-radius: 20px;
     padding: 10px 15px;
     color: white;
+    font-size: 16px; /* Prevents auto-zoom on mobile */
+    caret-color: var(--ios-blue);
+    z-index: 21;
+}
+
+#user-input:focus {
+    outline: none;
+    background: rgba(255,255,255,0.3);
+    border-color: var(--ios-blue);
 }
 
 #send-btn {
