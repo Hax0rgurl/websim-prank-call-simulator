@@ -38,6 +38,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if(input) {
                 input.classList.add('listening');
                 input.placeholder = "Listening...";
+                input.disabled = false; // Ensure input is enabled
             }
         };
 
@@ -48,7 +49,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if(micBtn) micBtn.classList.remove('listening');
             if(input) {
                 input.classList.remove('listening');
-                input.placeholder = "Say something...";
+                input.placeholder = "Tap to chat...";
                 
                 // Auto-send if we have content
                 if (input.value.trim().length > 0) {
@@ -68,35 +69,31 @@ document.addEventListener('DOMContentLoaded', () => {
                 input.scrollLeft = input.scrollWidth;
             }
         };
+
+        recognition.onspeechend = () => {
+             // Stop recognition when speech ends to trigger onend processing faster
+             recognition.stop();
+        };
         
         recognition.onerror = (event) => {
             console.warn("Speech recognition error:", event.error);
             isListening = false;
             const micBtn = document.getElementById('mic-btn');
-            if(micBtn) micBtn.classList.remove('listening');
-            
             const input = document.getElementById('user-input');
-            if(input) {
+            
+            if (micBtn) micBtn.classList.remove('listening');
+            if (input) {
                 input.classList.remove('listening');
-                // Give feedback to user
-                if (event.error === 'not-allowed') {
+                if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
                     input.placeholder = "Mic Access Denied";
-                    alert("Microphone access was denied. Check your browser permissions.");
+                    alert("Please allow microphone access to use voice features.");
                 } else if (event.error === 'no-speech') {
-                    input.placeholder = "No speech detected...";
+                    input.placeholder = "Didn't hear anything...";
                 } else {
                     input.placeholder = "Mic Error: " + event.error;
                 }
             }
         };
-    } else {
-        console.log("Speech Recognition not supported");
-        const micBtn = document.getElementById('mic-btn');
-        if(micBtn) {
-            micBtn.style.opacity = '0.5';
-            micBtn.title = "Microphone not supported in this browser";
-            micBtn.onclick = () => alert("Voice input is not supported in this browser. Please type your message.");
-        }
     }
     
     function playTone(freq, duration, type = 'sine', volume = 0.1) {
@@ -211,6 +208,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function startCall(number) {
         clearTimeout(silenceTimer); // Ensure no previous timers
+        if (AudioCtx.state === 'suspended') AudioCtx.resume();
         sounds.dial();
         currentCall = contacts[number] || { 
             name: isNaN(number) ? number : 'Unknown', 
@@ -227,11 +225,10 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('conversation').innerHTML = '';
         document.getElementById('call-status-text').innerText = 'Ringing...';
 
-        // Keep input enabled so user can type immediately
+        // Disable input while ringing to prevent context loss
         const input = document.getElementById('user-input');
-        input.disabled = false;
-        input.placeholder = "Say something...";
-        input.focus();
+        input.disabled = true;
+        input.placeholder = "Connecting...";
 
         if (number === '111111111') document.body.classList.add('glitch-active');
         
@@ -511,19 +508,39 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- Listeners ---
     document.getElementById('send-btn').onclick = sendMessage;
     document.getElementById('user-input').onkeypress = (e) => e.key === 'Enter' && sendMessage();
+
+    // Quick Replies
+    document.querySelectorAll('.reply-chip').forEach(chip => {
+        chip.onclick = () => {
+            if (AudioCtx.state === 'suspended') AudioCtx.resume();
+            const input = document.getElementById('user-input');
+            input.value = chip.innerText;
+            sendMessage();
+        };
+    });
     
     const micBtn = document.getElementById('mic-btn');
     if (recognition && micBtn) {
         micBtn.onclick = () => {
+            if (AudioCtx.state === 'suspended') AudioCtx.resume();
+            
             if (isListening) {
                 recognition.stop();
             } else {
                 document.getElementById('user-input').value = ''; // Clear previous
-                recognition.start();
+                try {
+                    recognition.start();
+                } catch(e) {
+                    console.error("Mic start error", e);
+                    recognition.stop();
+                }
             }
         };
     } else if (micBtn) {
-        micBtn.style.display = 'none';
+        micBtn.style.opacity = '0.5';
+        micBtn.onclick = () => {
+             alert("Speech recognition is not supported in this browser. Try using Chrome or Edge.");
+        };
     }
 
     document.getElementById('hang-up').onclick = () => endCall('user-hangup');
