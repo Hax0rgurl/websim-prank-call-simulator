@@ -171,7 +171,10 @@ document.addEventListener('DOMContentLoaded', () => {
         '911': { name: '911 Dispatch', emoji: '🚓', sub: 'Emergency', voice: 'en-female', personality: "Serious dispatcher. Professional, no nonsense.", endings: ['alert-the-police', 'get-arrested'] },
         '111111111': { name: '???', emoji: '👁️', sub: 'Void', voice: 'en-male', personality: "Cryptic, glitches, speaks in code. Visual glitches expected.", endings: ['call-forbidden-number', 'glitch-in-matrix'] },
         '000': { name: 'The Void', emoji: '👻', sub: 'Unknown', voice: 'en-female', personality: "A ghost trapped in the phone network.", endings: ['ghost-whisperer'] },
-        '4242': { name: 'Future You', emoji: '⌛', sub: 'Mobile', voice: 'en-male', personality: "You from 10 years in the future. You are successful but stressed.", endings: ['future-self'] }
+        '4242': { name: 'Future You', emoji: '⌛', sub: 'Mobile', voice: 'en-male', personality: "You from 10 years in the future. You are successful but stressed.", endings: ['future-self'] },
+        '777': { name: 'Lucky Slot', emoji: '🎰', sub: 'Casino', voice: 'en-female', personality: "An automated slot machine hotline. Very enthusiastic about winning.", endings: ['get-scammed', 'money-from-mom'] },
+        '666': { name: 'Not Today', emoji: '🔥', sub: 'Unknown', voice: 'en-male', personality: "A demon trying to negotiate a soul contract. Surprisingly polite.", endings: ['glitch-in-matrix'] },
+        '5551234': { name: 'Local Radio', emoji: '📻', sub: 'Station', voice: 'en-male', personality: "Radio DJ taking caller requests. Speaks very fast.", endings: ['pizza-free'] }
     };
 
     // --- UI Logic ---
