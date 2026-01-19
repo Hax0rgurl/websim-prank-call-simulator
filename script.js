@@ -228,10 +228,13 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('conversation').innerHTML = '';
         document.getElementById('call-status-text').innerText = 'Ringing...';
 
-        // Disable input while ringing to prevent context loss
+        // Ensure input is ready
         const input = document.getElementById('user-input');
-        input.disabled = true;
+        input.value = '';
         input.placeholder = "Connecting...";
+        // Do NOT disable input, to prevent any lock-out issues
+        input.disabled = false;
+        input.focus();
 
         if (number === '111111111') document.body.classList.add('glitch-active');
         
@@ -249,11 +252,10 @@ document.addEventListener('DOMContentLoaded', () => {
     function beginConversation() {
         document.getElementById('call-status-text').innerText = 'Connected';
         
-        // Enable and focus input
+        // Focus input
         const input = document.getElementById('user-input');
-        input.disabled = false;
         input.placeholder = "Say something...";
-        setTimeout(() => input.focus(), 50); // Small delay to ensure render
+        input.focus();
 
         callStartTime = Date.now();
         startTimer();
