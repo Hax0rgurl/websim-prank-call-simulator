@@ -64,6 +64,31 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const contacts = {
+        'pizza': { 
+            name: 'Pizza Restaurant', 
+            personality: "You are an employee at a busy pizza restaurant. You are tired, slightly annoyed, and just want to take an order. You have no patience for pranks.",
+            endings: {}
+        },
+        'tech': { 
+            name: 'Tech Support', 
+            personality: "You are a tech support agent. You follow a strict script and are very patient, but can become frustrated with repetitive or silly questions.",
+            endings: {}
+        },
+        'celebrity': { 
+            name: 'Local Celebrity', 
+            personality: "You are a minor local celebrity, like a car salesman or local news anchor. You are slightly arrogant but worried about your public image.",
+            endings: {}
+        },
+        'neighbor': { 
+            name: 'Grumpy Neighbor', 
+            personality: "You are a grumpy neighbor who just wants peace and quiet. You are easily annoyed by any noise or disturbance.",
+            endings: {}
+        },
+        'store': { 
+            name: 'Department Store', 
+            personality: "You are a customer service rep at a large department store. You are polite, corporate, and helpful to a fault.",
+            endings: {}
+        },
         '273757999': { 
             name: 'Your Boss', 
             personality: "You are my boss. You are professional, demanding, and focused on deadlines. You can be impressed by innovative ideas, but you have a very short temper for incompetence. Getting fired is a real possibility if I'm not careful. Keep responses concise.",
@@ -286,12 +311,36 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function populateContactDropdown() {
-        Object.entries(contacts).forEach(([number, contact]) => {
-            const option = document.createElement('option');
-            option.value = number;
-            option.textContent = contact.name;
-            elements.contactSelect.appendChild(option);
+        // Clear except first option and custom
+        const existing = Array.from(elements.contactSelect.options);
+        elements.contactSelect.innerHTML = '';
+        elements.contactSelect.add(existing[0]); // Keep "Select a contact..."
+        
+        // Add static ones from keys that aren't numeric
+        Object.entries(contacts).forEach(([key, contact]) => {
+            if (isNaN(key)) {
+                const option = document.createElement('option');
+                option.value = key;
+                option.textContent = contact.name;
+                elements.contactSelect.appendChild(option);
+            }
         });
+        
+        // Add numeric phone number contacts
+        Object.entries(contacts).forEach(([key, contact]) => {
+            if (!isNaN(key) && key !== '111111111') {
+                const option = document.createElement('option');
+                option.value = key;
+                option.textContent = contact.name;
+                elements.contactSelect.appendChild(option);
+            }
+        });
+        
+        // Add custom option at end
+        const customOption = document.createElement('option');
+        customOption.value = 'custom';
+        customOption.textContent = 'Custom Contact...';
+        elements.contactSelect.appendChild(customOption);
     }
 
     function setupEventListeners() {
@@ -376,15 +425,28 @@ document.addEventListener('DOMContentLoaded', () => {
         let contactData = contacts[contactId];
 
         if (contactId === 'custom') {
-            const customDesc = elements.customContactInput.value || 'Anonymous';
-            contactData = {
-                name: customDesc,
-                personality: `You are ${customDesc}. Be consistent with this role.`,
-                endings: {}
-            };
+            const customInput = elements.customContactInput.value.trim() || 'Anonymous';
+            // Special case for dialing the forbidden number manually
+            if (customInput === '111-111-111' || customInput === '111111111') {
+                contactData = contacts['111111111'];
+                saveAchievement('call-forbidden-number');
+            } else {
+                contactData = {
+                    name: customInput,
+                    personality: `You are ${customInput}. Be consistent with this role.`,
+                    endings: {}
+                };
+            }
         } else if (contactId === '111-111-111' || contactId === '111111111') {
             contactData = contacts['111111111'];
             saveAchievement('call-forbidden-number');
+        }
+
+        // Final safety check
+        if (!contactData) {
+            console.error("Error: Contact data not found for", contactId);
+            resetToHome();
+            return;
         }
 
         currentCall = {
@@ -406,10 +468,12 @@ document.addEventListener('DOMContentLoaded', () => {
         
         startTimer();
 
-        // Initial response (optional, or just wait for user)
-        addMessage('system', 'Connected...');
+        addMessage('system', 'Connecting...');
         setTimeout(() => {
-            elements.callStatus.textContent = 'In Call';
+            if (currentCall.isActive) {
+                elements.callStatus.textContent = 'In Call';
+                addMessage('system', 'Connected');
+            }
         }, 1000);
     }
 
