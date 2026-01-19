@@ -27,12 +27,17 @@
                         <div class="contact-dropdown">
                             <select id="contact-select">
                                 <option value="">Select a contact...</option>
-                                <!-- Contacts are added dynamically from script.js -->
+                                <option value="pizza">Pizza Restaurant</option>
+                                <option value="tech">Tech Support</option>
+                                <option value="celebrity">Local Celebrity</option>
+                                <option value="neighbor">Grumpy Neighbor</option>
+                                <option value="store">Department Store</option>
+                                <!-- Character contacts will be added dynamically -->
                                 <option value="custom">Custom Contact...</option>
                             </select>
                         </div>
                         <div id="custom-contact-container" class="hidden">
-                            <input type="text" id="custom-contact" placeholder="Describe who you're calling or dial #...">
+                            <input type="text" id="custom-contact" placeholder="Describe who you're calling...">
                         </div>
                         <button id="start-call" disabled>Start Call</button>
                     </div>
